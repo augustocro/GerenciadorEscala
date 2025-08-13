@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciador de Escala de Coroinhas e Acólitos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Bibliotecas para exportar PNG e PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" xintegrity="sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu+Wgds8Gp/gU33kqBtgNS4tSPHuGibyoVBL5gI9kDXrdKEa/iI1BIi+g9CKw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" xintegrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #F5F1E8; /* Cor de fundo principal */
+        }
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Oswald', sans-serif;
+        }
+        /* Estilo do cabeçalho com a imagem de fundo */
+        #page-header {
+            background-image: url('https://saosebastiaofabriciano.com.br/wp-content/themes/saosebastiaofabriciano/images/background.png');
+            background-color: #F5F1E8; /* Garante a cor de fundo para a mesclagem */
+            background-blend-mode: multiply; /* Efeito que mescla a imagem com a cor de fundo */
+            background-repeat: no-repeat;
+            background-position: center top;
+            background-size: cover;
+            /* Efeito de fade na borda inferior para integrar com o conteúdo */
+            -webkit-mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
+            mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Estilo para o loader */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #A93B3B;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-left: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="text-stone-800">
+
+    <header id="page-header" class="pb-10">
+        <div class="text-center pt-12 sm:pt-16">
+            <h1 class="text-4xl sm:text-5xl font-bold text-[#A93B3B] drop-shadow-lg">Gerenciador de Escala</h1>
+            <p class="text-stone-700 mt-2 text-lg font-semibold">Pastoral dos Coroinhas e Acólitos</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <!-- Mensagem de Feedback -->
+        <div id="feedback-message" class="hidden bg-red-100 border border-red-400 text-red-800 px-4 py-3 rounded-lg relative mb-6 text-center" role="alert">
+            <!-- Mensagem será inserida aqui via JS -->
+        </div>
+
+        <!-- Seção de Configuração -->
+        <div id="configuracao" class="bg-white/80 backdrop-blur-sm p-6 rounded-2xl shadow-lg mb-8 border border-stone-200">
+            <h2 class="text-3xl font-bold mb-6 text-center text-stone-700 border-b-2 border-stone-200 pb-4">1. Monte os Grupos</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Grupos serão inseridos aqui pelo JS -->
+            </div>
+
+            <h2 class="text-3xl font-bold mt-10 mb-6 text-center text-stone-700 border-b-2 border-stone-200 pb-4">2. Defina os Horários</h2>
+            
+            <div id="horarios-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-end">
+                <!-- Horários serão inseridos aqui pelo JS -->
+            </div>
+        </div>
+
+        <!-- Botões de Ação -->
+        <div class="text-center my-8 flex flex-col sm:flex-row justify-center items-center gap-4">
+            <button id="gerar-escala-btn" class="bg-[#A93B3B] text-white font-bold py-3 px-10 rounded-lg shadow-md hover:bg-[#8c3030] transition-all transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#A93B3B]/50 text-xl tracking-wider uppercase w-full sm:w-auto">
+                Gerar Escala
+            </button>
+            <button id="limpar-dados-btn" class="bg-stone-500 text-white font-bold py-3 px-10 rounded-lg shadow-md hover:bg-stone-600 transition-all transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-stone-500/50 text-lg w-full sm:w-auto">
+                Limpar Dados Salvos
+            </button>
+        </div>
+
+        <!-- Seção da Escala Gerada (inicialmente oculta) -->
+        <div id="escala-gerada-container" class="hidden bg-white/80 backdrop-blur-sm p-6 rounded-2xl shadow-lg border border-stone-200">
+            <div id="escala-para-exportar">
+                <h2 class="text-4xl font-bold text-center mb-4 text-[#A93B3B]">Escala da Semana</h2>
+                <div id="grupo-folga" class="text-center mb-6 bg-green-100 text-green-800 font-semibold p-3 rounded-lg"></div>
+                <div id="escala-visual" class="space-y-6">
+                    <!-- A escala visual será inserida aqui -->
+                </div>
+            </div>
+            <!-- Botões de Exportação -->
+            <div id="botoes-exportar" class="hidden text-center mt-8 flex flex-col sm:flex-row justify-center items-center gap-4">
+                <button id="salvar-png-btn" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg shadow-md hover:bg-blue-700 transition-all transform hover:scale-105 flex items-center justify-center">
+                    <span class="btn-text">Salvar como PNG</span>
+                </button>
+                <button id="salvar-pdf-btn" class="bg-red-600 text-white font-bold py-2 px-6 rounded-lg shadow-md hover:bg-red-700 transition-all transform hover:scale-105 flex items-center justify-center">
+                    <span class="btn-text">Salvar como PDF</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // --- DADOS INICIAIS ---
+            const gruposData = [
+                { id: 1, nome: 'Grupo 1', corBg: 'bg-green-600', corTexto: 'text-white' },
+                { id: 2, nome: 'Grupo 2', corBg: 'bg-yellow-400', corTexto: 'text-yellow-900' },
+                { id: 3, nome: 'Grupo 3', corBg: 'bg-blue-500', corTexto: 'text-white' },
+                { id: 4, nome: 'Grupo 4', corBg: 'bg-[rgb(241,153,143)]', corTexto: 'text-red-900' },
+                { id: 5, nome: 'Grupo 5', corBg: 'bg-purple-600', corTexto: 'text-white' },
+                { id: 6, nome: 'Grupo 6', corBg: 'bg-[rgb(111,240,204)]', corTexto: 'text-gray-800' }
+            ];
+
+            const missas = [
+                { id: 'sab-1900', dia: 'Sábado', horario: '19:00' },
+                { id: 'dom-0700', dia: 'Domingo', horario: '07:00' },
+                { id: 'dom-0830', dia: 'Domingo', horario: '08:30' },
+                { id: 'dom-1800', dia: 'Domingo', horario: '18:00' },
+                { id: 'dom-1930', dia: 'Domingo', horario: '19:30' }
+            ];
+
+            // --- ELEMENTOS DO DOM ---
+            const configContainer = document.querySelector('#configuracao .grid');
+            const horariosContainer = document.getElementById('horarios-container');
+            const gerarBtn = document.getElementById('gerar-escala-btn');
+            const limparBtn = document.getElementById('limpar-dados-btn');
+            const escalaGeradaContainer = document.getElementById('escala-gerada-container');
+            const escalaParaExportar = document.getElementById('escala-para-exportar');
+            const grupoFolgaEl = document.getElementById('grupo-folga');
+            const escalaVisualEl = document.getElementById('escala-visual');
+            const feedbackMessage = document.getElementById('feedback-message');
+            const botoesExportar = document.getElementById('botoes-exportar');
+            const salvarPngBtn = document.getElementById('salvar-png-btn');
+            const salvarPdfBtn = document.getElementById('salvar-pdf-btn');
+
+            // --- FUNÇÕES DE FEEDBACK E DADOS ---
+            function showFeedback(message, type = 'error') {
+                const bgColor = type === 'error' ? 'bg-red-100' : 'bg-blue-100';
+                const borderColor = type === 'error' ? 'border-red-400' : 'border-blue-400';
+                const textColor = type === 'error' ? 'text-red-800' : 'text-blue-800';
+                
+                feedbackMessage.innerHTML = message;
+                feedbackMessage.className = `px-4 py-3 rounded-lg relative mb-6 text-center fade-in ${bgColor} ${borderColor} ${textColor}`;
+                feedbackMessage.classList.remove('hidden');
+                feedbackMessage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            function hideFeedback() {
+                feedbackMessage.classList.add('hidden');
+            }
+
+            function salvarMembrosDosGrupos() {
+                gruposData.forEach(grupo => {
+                    const textarea = document.getElementById(`grupo-${grupo.id}-membros`);
+                    localStorage.setItem(`grupo-${grupo.id}-membros`, textarea.value);
+                });
+            }
+
+            function carregarMembrosSalvos() {
+                gruposData.forEach(grupo => {
+                    const savedData = localStorage.getItem(`grupo-${grupo.id}-membros`);
+                    if (savedData) {
+                        document.getElementById(`grupo-${grupo.id}-membros`).value = savedData;
+                    }
+                });
+            }
+
+            // --- FUNÇÃO PARA CRIAR OS CAMPOS DE GRUPOS ---
+            function criarCamposGrupos() {
+                let html = '';
+                gruposData.forEach(grupo => {
+                    html += `
+                        <div class="bg-stone-50/80 p-5 rounded-lg border border-stone-200">
+                            <h3 class="font-bold text-xl mb-3 flex items-center text-stone-700">
+                                <span class="w-5 h-5 rounded-full ${grupo.corBg} mr-3 shadow-inner"></span>
+                                ${grupo.nome}
+                            </h3>
+                            <label for="grupo-${grupo.id}-membros" class="block text-sm font-medium text-stone-600 mb-1">Membros (um por linha):</label>
+                            <textarea id="grupo-${grupo.id}-membros" rows="6" class="w-full p-2 bg-white/50 border border-stone-300 rounded-md focus:ring-2 focus:ring-[#A93B3B] focus:border-[#A93B3B]" placeholder="Primeiro nome\nSegundo nome\nTerceiro nome"></textarea>
+                        </div>
+                    `;
+                });
+                configContainer.innerHTML = html;
+                carregarMembrosSalvos();
+            }
+
+            // --- FUNÇÃO PARA CRIAR OS CAMPOS DE HORÁRIOS ---
+            function criarCamposHorarios() {
+                let html = '';
+                missas.forEach(missa => {
+                    html += `
+                        <div class="bg-stone-50/80 p-4 rounded-lg border border-stone-200">
+                            <label for="horario-${missa.id}" class="block text-lg font-bold text-stone-700 mb-2">${missa.dia} - ${missa.horario}</label>
+                            <select id="horario-${missa.id}" class="w-full p-2 bg-white/50 border border-stone-300 rounded-md focus:ring-2 focus:ring-[#A93B3B] focus:border-[#A93B3B]">
+                                <option value="">Selecione um grupo</option>
+                                ${gruposData.map(g => `<option value="${g.id}">${g.nome}</option>`).join('')}
+                            </select>
+                        </div>
+                    `;
+                });
+                horariosContainer.innerHTML = html;
+            }
+
+            // --- FUNÇÕES DE EXPORTAÇÃO ---
+            function toggleLoader(button, show) {
+                const btnText = button.querySelector('.btn-text');
+                if (show) {
+                    btnText.style.display = 'none';
+                    const loader = document.createElement('div');
+                    loader.className = 'loader';
+                    button.appendChild(loader);
+                    button.disabled = true;
+                } else {
+                    btnText.style.display = 'inline';
+                    const loader = button.querySelector('.loader');
+                    if (loader) {
+                        button.removeChild(loader);
+                    }
+                    button.disabled = false;
+                }
+            }
+
+            salvarPngBtn.addEventListener('click', function() {
+                toggleLoader(this, true);
+                html2canvas(escalaParaExportar, { 
+                    scale: 2, // Melhora a resolução da imagem
+                    backgroundColor: '#F5F1E8' // Garante que o fundo seja o mesmo da página
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = 'escala-semanal.png';
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    toggleLoader(this, false);
+                }).catch(err => {
+                    console.error('Erro ao gerar PNG:', err);
+                    showFeedback('Ocorreu um erro ao tentar salvar o PNG. Tente novamente.');
+                    toggleLoader(this, false);
+                });
+            });
+
+            salvarPdfBtn.addEventListener('click', function() {
+                toggleLoader(this, true);
+                const { jsPDF } = window.jspdf;
+                html2canvas(escalaParaExportar, { 
+                    scale: 2,
+                    backgroundColor: '#F5F1E8'
+                }).then(canvas => {
+                    const imgData = canvas.toDataURL('image/png');
+                    const pdf = new jsPDF({
+                        orientation: 'portrait',
+                        unit: 'px',
+                        format: [canvas.width, canvas.height]
+                    });
+                    pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+                    pdf.save('escala-semanal.pdf');
+                    toggleLoader(this, false);
+                }).catch(err => {
+                    console.error('Erro ao gerar PDF:', err);
+                    showFeedback('Ocorreu um erro ao tentar salvar o PDF. Tente novamente.');
+                    toggleLoader(this, false);
+                });
+            });
+
+
+            // --- EVENT LISTENERS PRINCIPAIS ---
+            
+            gerarBtn.addEventListener('click', function() {
+                hideFeedback();
+                salvarMembrosDosGrupos();
+
+                const membrosDosGrupos = {};
+                gruposData.forEach(grupo => {
+                    const textarea = document.getElementById(`grupo-${grupo.id}-membros`);
+                    membrosDosGrupos[grupo.id] = textarea.value.split('\n').filter(nome => nome.trim() !== '');
+                });
+
+                const escalaDefinida = {};
+                const gruposEscalados = new Set();
+                let algumHorarioVazio = false;
+                missas.forEach(missa => {
+                    const select = document.getElementById(`horario-${missa.id}`);
+                    if (select.value) {
+                        escalaDefinida[missa.id] = select.value;
+                        gruposEscalados.add(parseInt(select.value));
+                    } else {
+                        algumHorarioVazio = true;
+                    }
+                });
+                
+                if (algumHorarioVazio) {
+                    showFeedback('<strong>Atenção!</strong> Por favor, selecione um grupo para cada horário de missa.');
+                    return;
+                }
+
+                const todosOsGruposIds = new Set(gruposData.map(g => g.id));
+                const grupoDeFolgaId = [...todosOsGruposIds].filter(id => !gruposEscalados.has(id))[0];
+                const grupoDeFolga = gruposData.find(g => g.id === grupoDeFolgaId);
+                
+                grupoFolgaEl.innerHTML = `🎉 <strong class="font-normal">Grupo de Folga:</strong> ${grupoDeFolga ? grupoDeFolga.nome : 'Nenhum'}`;
+
+                let htmlVisual = '';
+                const dias = ['Sábado', 'Domingo'];
+
+                dias.forEach(dia => {
+                    const missasDoDia = missas.filter(m => m.dia === dia);
+                    if (missasDoDia.length > 0) {
+                        htmlVisual += `
+                            <div class="flex flex-col md:flex-row gap-4 items-stretch">
+                                <div class="flex-shrink-0 w-full md:w-28 flex items-center justify-center bg-stone-700 text-white font-bold p-4 rounded-t-lg md:rounded-l-lg md:rounded-tr-none">
+                                    <h3 class="transform-none md:-rotate-90 tracking-widest text-2xl">${dia.toUpperCase()}</h3>
+                                </div>
+                                <div class="flex-grow grid grid-cols-1 ${missasDoDia.length > 2 ? 'lg:grid-cols-2' : ''} gap-4 w-full">
+                                    ${missasDoDia.map(missa => {
+                                        const grupoId = escalaDefinida[missa.id];
+                                        const grupoInfo = gruposData.find(g => g.id == grupoId);
+                                        const membros = membrosDosGrupos[grupoId] || [];
+                                        
+                                        return `
+                                            <div class="flex rounded-lg overflow-hidden shadow-md w-full border border-gray-200">
+                                                <div class="${grupoInfo.corBg} ${grupoInfo.corTexto} flex flex-col items-center justify-center p-4 w-2/5 md:w-1/3 text-center">
+                                                    <p class="font-bold text-2xl">${missa.horario}</p>
+                                                    <p class="font-semibold text-md">${grupoInfo.nome}</p>
+                                                </div>
+                                                <div class="bg-white p-4 w-3/5 md:w-2/3">
+                                                    <ul class="space-y-1.5">
+                                                        ${membros.length > 0 ? membros.map(m => `<li class="text-stone-700 border-b border-stone-100 pb-1.5">${m}</li>`).join('') : '<li class="text-stone-400">Nenhum membro cadastrado.</li>'}
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+
+                escalaVisualEl.innerHTML = htmlVisual;
+                escalaGeradaContainer.classList.remove('hidden');
+                escalaGeradaContainer.classList.add('fade-in');
+                botoesExportar.classList.remove('hidden');
+                botoesExportar.classList.add('fade-in');
+                escalaGeradaContainer.scrollIntoView({ behavior: 'smooth' });
+            });
+
+            limparBtn.addEventListener('click', function() {
+                if (confirm('Tem certeza que deseja apagar a lista de membros de TODOS os grupos? Esta ação não pode ser desfeita.')) {
+                    gruposData.forEach(grupo => {
+                        localStorage.removeItem(`grupo-${grupo.id}-membros`);
+                        document.getElementById(`grupo-${grupo.id}-membros`).value = '';
+                    });
+                    missas.forEach(missa => {
+                        document.getElementById(`horario-${missa.id}`).value = '';
+                    });
+                    escalaGeradaContainer.classList.add('hidden');
+                    botoesExportar.classList.add('hidden');
+                    hideFeedback();
+                    showFeedback('<strong>Sucesso!</strong> Os dados dos membros foram limpos.', 'success');
+                }
+            });
+
+            // --- INICIALIZAÇÃO ---
+            criarCamposGrupos();
+            criarCamposHorarios();
+        });
+    </script>
+
+</body>
+</html>
